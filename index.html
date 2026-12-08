@@ -331,11 +331,48 @@
                                 <option value="escort">بطاقة الشخص المرافق</option>
                             </select>
 
-                            <button type="button" id="smartScanBtn" onclick="document.getElementById('idCardInput').click()" class="flex items-center gap-1.5 bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition cursor-pointer">
+                            <!-- إدخال مخفي لفتح الكاميرا مباشرة -->
+                            <input type="file" id="idCardCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleIdCardUpload(event)">
+
+                            <!-- زر التقاط من الكاميرا مباشرة -->
+                            <button type="button" id="cameraScanBtn" onclick="openIdCardCamera()" class="flex items-center gap-1.5 bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                <span>كاميرا</span>
+                            </button>
+
+                            <!-- زر رفع من الملفات -->
+                            <button type="button" id="smartScanBtn" onclick="document.getElementById('idCardInput').click()" class="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
                                 </svg>
-                                <span>رفع البطاقة وتعبئة البيانات</span>
+                                <span>من الملف</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- نافذة الكاميرا المباشرة داخل المتصفح (تظهر عند عدم توفر capture أو على أجهزة الكمبيوتر) -->
+                    <div id="liveCameraModal" class="hidden mt-3 bg-slate-900 text-white rounded-2xl p-3 border border-slate-700 shadow-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                                تصوير البطاقة الشخصية مباشرة
+                            </span>
+                            <button type="button" onclick="closeLiveCamera()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                إغلاق الكاميرا
+                            </button>
+                        </div>
+                        <div class="relative rounded-xl overflow-hidden bg-black aspect-video max-h-60 mx-auto flex items-center justify-center">
+                            <video id="liveCameraVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+                        </div>
+                        <div class="mt-3 flex items-center justify-center gap-2">
+                            <button type="button" onclick="captureLiveCameraPhoto()" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold px-5 py-2 rounded-xl shadow transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                </svg>
+                                <span>التقاط الصورة واستخراج البيانات</span>
                             </button>
                         </div>
                     </div>
@@ -490,13 +527,21 @@
                             <!-- زر التحميل قبل اختيار الصورة -->
                             <div id="idCardUploadBox" class="flex-1 flex flex-col items-center justify-center bg-slate-50/70 rounded-lg border border-slate-200 p-2 text-center min-h-[96px]">
                                 <input type="file" id="idCardInput" accept="image/*" class="hidden" onchange="handleIdCardUpload(event)">
-                                <button type="button" onclick="document.getElementById('idCardInput').click()" class="no-print flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
-                                    <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-                                    </svg>
-                                    <span>تحميل صورة البطاقة</span>
-                                </button>
-                                <span class="text-[10px] text-slate-400 mt-1">سيتم استخراج البيانات تلقائياً</span>
+                                <div class="flex flex-wrap items-center justify-center gap-1.5 no-print">
+                                    <button type="button" onclick="openIdCardCamera()" class="flex items-center gap-1 bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 text-teal-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                        </svg>
+                                        <span>كاميرا</span>
+                                    </button>
+                                    <button type="button" onclick="document.getElementById('idCardInput').click()" class="flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                        </svg>
+                                        <span>من الملف</span>
+                                    </button>
+                                </div>
+                                <span class="text-[10px] text-slate-400 mt-1">تصوير مباشر أو اختيار ملف صورة</span>
                             </div>
 
                             <!-- معاينة الصورة بعد التحميل -->
@@ -681,6 +726,81 @@
         // متغيرات تخزين بيانات الصورة المرفوعة لإعادة الاستخراج عند الحاجة
         let uploadedCardBase64 = "";
         let uploadedCardMimeType = "image/jpeg";
+        let cameraStream = null;
+
+        // فتح الكاميرا (عبر واجهة الكاميرا المباشرة أو التقاط الملف على الهواتف)
+        async function openIdCardCamera() {
+            const isMobileTouch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (isMobileTouch && !navigator.mediaDevices?.getUserMedia) {
+                document.getElementById("idCardCameraInput").click();
+                return;
+            }
+
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    const modal = document.getElementById("liveCameraModal");
+                    const video = document.getElementById("liveCameraVideo");
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: "environment" } },
+                        audio: false
+                    });
+                    video.srcObject = cameraStream;
+                    modal.classList.remove("hidden");
+                } catch (err) {
+                    // في حال رفض الإذن أو عدم توفر كاميرا ويب مباشرة، نفتح منتقي الكاميرا للملفات
+                    document.getElementById("idCardCameraInput").click();
+                }
+            } else {
+                document.getElementById("idCardCameraInput").click();
+            }
+        }
+
+        // إغلاق بث الكاميرا المباشرة
+        function closeLiveCamera() {
+            const modal = document.getElementById("liveCameraModal");
+            const video = document.getElementById("liveCameraVideo");
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            if (video) {
+                video.srcObject = null;
+            }
+            modal.classList.add("hidden");
+        }
+
+        // التقاط صورة من الكاميرا المباشرة ومعالجتها لاستخراج البيانات
+        async function captureLiveCameraPhoto() {
+            const video = document.getElementById("liveCameraVideo");
+            if (!video || !video.videoWidth || !video.videoHeight) {
+                showToast("يرجى الانتظار حتى تظهر صورة الكاميرا");
+                return;
+            }
+
+            const snapCanvas = document.createElement("canvas");
+            snapCanvas.width = video.videoWidth;
+            snapCanvas.height = video.videoHeight;
+            const snapCtx = snapCanvas.getContext("2d");
+            snapCtx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+
+            const dataUrl = snapCanvas.toDataURL("image/jpeg", 0.92);
+            closeLiveCamera();
+            await applyIdCardDataUrl(dataUrl, "image/jpeg");
+        }
+
+        // تطبيق صورة البطاقة الشخصية وعرضها وتشغيل الاستخراج التلقائي
+        async function applyIdCardDataUrl(dataUrl, mimeType) {
+            uploadedCardMimeType = mimeType || "image/jpeg";
+            uploadedCardBase64 = dataUrl.split(",")[1];
+
+            document.getElementById("idCardPreviewImg").src = dataUrl;
+            document.getElementById("idCardUploadBox").classList.add("hidden");
+            document.getElementById("idCardPreviewBox").classList.remove("hidden");
+            document.getElementById("removeIdCardBtn").classList.remove("hidden");
+            document.getElementById("extractCardMiniBtn").classList.remove("hidden");
+
+            await extractDataFromIdCard(uploadedCardBase64, uploadedCardMimeType);
+        }
 
         // معالجة تحميل صورة البطاقة الشخصية وعرضها واستخراج بياناتها تلقائياً
         async function handleIdCardUpload(event) {
@@ -692,19 +812,10 @@
                 return;
             }
 
-            uploadedCardMimeType = file.type || "image/jpeg";
+            const mimeType = file.type || "image/jpeg";
             const reader = new FileReader();
             reader.onload = async function(e) {
-                const dataUrl = e.target.result;
-                uploadedCardBase64 = dataUrl.split(",")[1];
-
-                document.getElementById("idCardPreviewImg").src = dataUrl;
-                document.getElementById("idCardUploadBox").classList.add("hidden");
-                document.getElementById("idCardPreviewBox").classList.remove("hidden");
-                document.getElementById("removeIdCardBtn").classList.remove("hidden");
-                document.getElementById("extractCardMiniBtn").classList.remove("hidden");
-
-                await extractDataFromIdCard(uploadedCardBase64, uploadedCardMimeType);
+                await applyIdCardDataUrl(e.target.result, mimeType);
             };
             reader.readAsDataURL(file);
         }
@@ -860,8 +971,10 @@
 
         // إزالة صورة البطاقة الشخصية المرفقة
         function removeIdCard(silent = false) {
+            closeLiveCamera();
             uploadedCardBase64 = "";
             document.getElementById("idCardInput").value = "";
+            document.getElementById("idCardCameraInput").value = "";
             document.getElementById("idCardPreviewImg").src = "";
             document.getElementById("idCardPreviewBox").classList.add("hidden");
             document.getElementById("removeIdCardBtn").classList.add("hidden");
