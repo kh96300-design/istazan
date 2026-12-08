@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- تحميل مكتبة html2pdf لتوليد ملف PDF رسمي -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- تحميل مكتبة Tesseract.js للتعرف الضوئي على النصوص العربية والأرقام محلياً -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <!-- تحميل خطوط عربية رسمية واضحة (Cairo و Amiri) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -207,14 +209,6 @@
                     <span>طباعة / حفظ PDF</span>
                 </button>
 
-                <!-- زر الإرسال للواتساب مع توليد ملف PDF -->
-                <button id="whatsappPdfBtn" onclick="sendWhatsAppWithPDF()" class="flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl shadow transition cursor-pointer">
-                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-5.824 4.74-10.563 10.564-10.563 5.826 0 10.563 4.738 10.563 10.563 0 5.826-4.738 10.563-10.563 10.563z"/>
-                    </svg>
-                    <span>إرسال للواتساب (PDF)</span>
-                </button>
-
                 <!-- زر نسخ النص للواتساب -->
                 <button onclick="copyDeclarationText()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl shadow transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -355,19 +349,32 @@
 
                     <!-- نافذة الكاميرا المباشرة داخل المتصفح (تظهر عند عدم توفر capture أو على أجهزة الكمبيوتر) -->
                     <div id="liveCameraModal" class="hidden mt-3 bg-slate-900 text-white rounded-2xl p-3 border border-slate-700 shadow-lg">
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                                تصوير البطاقة الشخصية مباشرة
+                                <span id="cameraDeviceLabel">تصوير البطاقة الشخصية مباشرة</span>
                             </span>
-                            <button type="button" onclick="closeLiveCamera()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
-                                إغلاق الكاميرا
-                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="switchCameraBtn" onclick="switchCameraDevice()" class="hidden text-xs bg-teal-800 hover:bg-teal-700 text-white px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer">
+                                    تبديل الكاميرا
+                                </button>
+                                <button type="button" onclick="document.getElementById('idCardCameraInput').click()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-100 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                    كاميرا النظام
+                                </button>
+                                <button type="button" onclick="closeLiveCamera()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                    إغلاق الكاميرا
+                                </button>
+                            </div>
                         </div>
-                        <div class="relative rounded-xl overflow-hidden bg-black aspect-video max-h-60 mx-auto flex items-center justify-center">
-                            <video id="liveCameraVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+                        <div class="relative rounded-xl overflow-hidden bg-black aspect-video max-h-64 mx-auto flex items-center justify-center">
+                            <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-contain"></video>
+                            <div class="pointer-events-none absolute inset-4 border-2 border-dashed border-emerald-400/60 rounded-xl flex items-end justify-center pb-2">
+                                <span class="bg-slate-950/75 text-[10px] text-emerald-200 px-2.5 py-0.5 rounded-full">
+                                    ضع البطاقة الشخصية داخل الإطار بوضوح ثم التقط الصورة
+                                </span>
+                            </div>
                         </div>
-                        <div class="mt-3 flex items-center justify-center gap-2">
+                        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
                             <button type="button" onclick="captureLiveCameraPhoto()" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold px-5 py-2 rounded-xl shadow transition cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
@@ -569,6 +576,14 @@
                                     وقّع هنا بالماوس أو اللمس
                                 </span>
                             </div>
+
+                            <!-- زر الإرسال للواتساب مع توليد ملف PDF أسفل توقيع ولي الأمر -->
+                            <button type="button" id="whatsappPdfBtn" onclick="sendWhatsAppWithPDF()" class="no-print mt-2 w-full flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold py-2 px-3 rounded-xl shadow transition cursor-pointer">
+                                <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+                                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-5.824 4.74-10.563 10.564-10.563 5.826 0 10.563 4.738 10.563 10.563 0 5.826-4.738 10.563-10.563 10.563z"/>
+                                </svg>
+                                <span>إرسال للواتساب (PDF)</span>
+                            </button>
                         </div>
                     </div>
                 </section>
@@ -727,31 +742,134 @@
         let uploadedCardBase64 = "";
         let uploadedCardMimeType = "image/jpeg";
         let cameraStream = null;
+        let availableVideoDevices = [];
+        let currentCameraIndex = 0;
+        let preferredFacingMode = "environment";
 
-        // فتح الكاميرا (عبر واجهة الكاميرا المباشرة أو التقاط الملف على الهواتف)
+        // اكتشاف الكاميرات المتاحة على الكمبيوتر أو الهاتف
+        async function refreshVideoDevices() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+                return [];
+            }
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                availableVideoDevices = devices.filter(device => device.kind === "videoinput");
+                const switchBtn = document.getElementById("switchCameraBtn");
+                if (switchBtn) {
+                    if (availableVideoDevices.length > 1) {
+                        switchBtn.classList.remove("hidden");
+                    } else {
+                        switchBtn.classList.add("hidden");
+                    }
+                }
+                return availableVideoDevices;
+            } catch (err) {
+                return [];
+            }
+        }
+
+        // بدء بث الكاميرا مع دعم معرف جهاز محدد أو اتجاه الكاميرا
+        async function startCameraStream(deviceId = null, facingMode = null) {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+
+            const videoConstraints = deviceId
+                ? {
+                    deviceId: { exact: deviceId },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                }
+                : {
+                    facingMode: { ideal: facingMode || preferredFacingMode },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                };
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: videoConstraints,
+                audio: false
+            });
+
+            const video = document.getElementById("liveCameraVideo");
+            video.srcObject = cameraStream;
+            await video.play().catch(() => {});
+
+            const activeTrack = cameraStream.getVideoTracks()[0];
+            const labelEl = document.getElementById("cameraDeviceLabel");
+            if (labelEl) {
+                const trackLabel = activeTrack?.label ? ` (${activeTrack.label})` : "";
+                labelEl.textContent = `تصوير البطاقة الشخصية مباشرة${trackLabel}`;
+            }
+
+            await refreshVideoDevices();
+            if (activeTrack && availableVideoDevices.length > 0) {
+                const settings = activeTrack.getSettings ? activeTrack.getSettings() : {};
+                if (settings.deviceId) {
+                    const idx = availableVideoDevices.findIndex(d => d.deviceId === settings.deviceId);
+                    if (idx !== -1) currentCameraIndex = idx;
+                }
+            }
+        }
+
+        // فتح الكاميرا على الكمبيوتر أو مختلف أجهزة الهاتف
         async function openIdCardCamera() {
             const isMobileTouch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-            if (isMobileTouch && !navigator.mediaDevices?.getUserMedia) {
-                document.getElementById("idCardCameraInput").click();
+            const hasGetUserMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+            if (!hasGetUserMedia) {
+                if (isMobileTouch) {
+                    document.getElementById("idCardCameraInput").click();
+                } else {
+                    document.getElementById("idCardInput").click();
+                }
                 return;
             }
 
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const modal = document.getElementById("liveCameraModal");
+                modal.classList.remove("hidden");
+                await startCameraStream(null, preferredFacingMode);
+            } catch (err) {
+                // محاولة بديلة عبر أي كاميرا متاحة دون قيود facingMode (مفيد لبعض كاميرات الكمبيوتر الخارجية أو بعض الهواتف)
                 try {
-                    const modal = document.getElementById("liveCameraModal");
-                    const video = document.getElementById("liveCameraVideo");
                     cameraStream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: "environment" } },
+                        video: true,
                         audio: false
                     });
+                    const video = document.getElementById("liveCameraVideo");
                     video.srcObject = cameraStream;
-                    modal.classList.remove("hidden");
-                } catch (err) {
-                    // في حال رفض الإذن أو عدم توفر كاميرا ويب مباشرة، نفتح منتقي الكاميرا للملفات
-                    document.getElementById("idCardCameraInput").click();
+                    await video.play().catch(() => {});
+                    await refreshVideoDevices();
+                } catch (fallbackErr) {
+                    closeLiveCamera();
+                    if (isMobileTouch) {
+                        document.getElementById("idCardCameraInput").click();
+                    } else {
+                        showToast("تعذر الوصول إلى الكاميرا، يمكنك رفع صورة البطاقة من الملف");
+                        document.getElementById("idCardInput").click();
+                    }
                 }
-            } else {
-                document.getElementById("idCardCameraInput").click();
+            }
+        }
+
+        // التبديل بين الكاميرات المتاحة (أمامية/خلفية أو كاميرا ويب أخرى)
+        async function switchCameraDevice() {
+            try {
+                const devices = await refreshVideoDevices();
+                if (devices.length > 1) {
+                    currentCameraIndex = (currentCameraIndex + 1) % devices.length;
+                    const nextDevice = devices[currentCameraIndex];
+                    await startCameraStream(nextDevice.deviceId, null);
+                    showToast(`تم التبديل إلى: ${nextDevice.label || "كاميرا أخرى"}`);
+                } else {
+                    preferredFacingMode = preferredFacingMode === "environment" ? "user" : "environment";
+                    await startCameraStream(null, preferredFacingMode);
+                    showToast("تم تبديل اتجاه الكاميرا");
+                }
+            } catch (err) {
+                showToast("تعذر التبديل بين الكاميرات");
             }
         }
 
@@ -829,26 +947,124 @@
             await extractDataFromIdCard(uploadedCardBase64, uploadedCardMimeType);
         }
 
-        // دالة استخراج الاسم والرقم المدني من صورة البطاقة الشخصية باستخدام Gemini API وتعبئة الاستمارة
-        async function extractDataFromIdCard(base64Data, mimeType) {
-            const statusPanel = document.getElementById("ocrStatusPanel");
-            const statusMsg = document.getElementById("ocrStatusMessage");
-            const reExtractBtn = document.getElementById("reExtractBtn");
-            const scanBtn = document.getElementById("smartScanBtn");
-            const ownerRole = document.getElementById("idCardOwnerRole").value;
+        // تحويل الأرقام العربية والهندية إلى أرقام إنجليزية قياسية
+        function normalizeDigits(str = "") {
+            const arabicIndicMap = {
+                "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+                "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+                "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+                "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"
+            };
+            return String(str).replace(/[٠-٩۰-۹]/g, ch => arabicIndicMap[ch] || ch);
+        }
 
-            statusPanel.classList.remove("hidden");
-            reExtractBtn.classList.add("hidden");
-            scanBtn.disabled = true;
-            statusMsg.innerHTML = `
-                <span class="inline-block w-3.5 h-3.5 border-2 border-teal-800 border-t-transparent rounded-full animate-spin"></span>
-                <span>جاري تحليل صورة البطاقة الشخصية واستخراج الاسم والرقم المدني...</span>
-            `;
+        // تحسين تباين الصورة ورفع دقتها لتسهيل قراءة النصوص والأرقام
+        function preprocessImageForOCR(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    try {
+                        const scale = img.width < 1200 ? Math.min(2, 1400 / Math.max(1, img.width)) : 1.25;
+                        const procCanvas = document.createElement("canvas");
+                        procCanvas.width = Math.round(img.width * scale);
+                        procCanvas.height = Math.round(img.height * scale);
+                        const pCtx = procCanvas.getContext("2d");
 
-            const prompt = `اقرأ هذه البطاقة الشخصية / المدنية بدقة عالية واستخرج البيانات التالية بصيغة JSON فقط:
-1. fullNameArabic: الاسم الكامل باللغة العربية كما هو مكتوب في البطاقة (يفضل الرباعي أو الثلاثي والقبيلة).
-2. civilNumber: الرقم المدني / رقم البطاقة الشخصية (أرقام إنجليزية فقط بدون مسافات أو شرطات).
-إذا لم يكن الحقل واضحاً في الصورة اتركه سلسلة نصية فارغة "".`;
+                        pCtx.filter = "grayscale(100%) contrast(145%) brightness(105%)";
+                        pCtx.drawImage(img, 0, 0, procCanvas.width, procCanvas.height);
+
+                        const processedUrl = procCanvas.toDataURL("image/jpeg", 0.92);
+                        resolve({
+                            processedDataUrl: processedUrl,
+                            processedBase64: processedUrl.split(",")[1]
+                        });
+                    } catch (e) {
+                        resolve({
+                            processedDataUrl: dataUrl,
+                            processedBase64: dataUrl.split(",")[1]
+                        });
+                    }
+                };
+                img.onerror = function() {
+                    resolve({
+                        processedDataUrl: dataUrl,
+                        processedBase64: dataUrl.split(",")[1]
+                    });
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // تحليل نص OCR المحلي لاستخراج الاسم العربي والرقم المدني
+        function parseIdCardTextLocally(rawText = "") {
+            const normalized = normalizeDigits(rawText);
+            const lines = normalized
+                .split(/\r?\n/)
+                .map(line => line.replace(/[^\u0600-\u06FF0-9\s]/g, " ").replace(/\s+/g, " ").trim())
+                .filter(Boolean);
+
+            // استخراج أطول سلسلة أرقام (الرقم المدني غالباً 7 إلى 12 رقماً)
+            let civilNumber = "";
+            const digitMatches = normalized.match(/\d{6,14}/g) || [];
+            if (digitMatches.length > 0) {
+                digitMatches.sort((a, b) => b.length - a.length);
+                civilNumber = digitMatches[0];
+            }
+
+            // استبعاد الكلمات العامة في البطاقات المدنية للوصول إلى سطر الاسم
+            const stopWords = [
+                "سلطنة", "عمان", "البطاقة", "الشخصية", "المدنية", "الرقم", "المدني",
+                "الاسم", "تاريخ", "الميلاد", "الانتهاء", "الجنسية", "الجنس", "ذكر", "انثى",
+                "انثى", "حامل", "البطاقه", "وزارة", "الشرطة", "المعرف", "صلاحية"
+            ];
+
+            let bestName = "";
+            let bestScore = 0;
+
+            for (const line of lines) {
+                const arabicWords = line.match(/[\u0621-\u064A]{2,}/g) || [];
+                if (arabicWords.length < 2) continue;
+
+                const filteredWords = arabicWords.filter(w => !stopWords.includes(w));
+                if (filteredWords.length < 2) continue;
+
+                const candidate = filteredWords.join(" ").trim();
+                const score = filteredWords.length * 10 + candidate.length;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestName = candidate;
+                }
+            }
+
+            return {
+                fullNameArabic: bestName,
+                civilNumber: civilNumber
+            };
+        }
+
+        // استخراج البيانات عبر Tesseract.js محلياً في المتصفح
+        async function extractWithLocalOCR(imageSource) {
+            if (typeof Tesseract === "undefined" || !Tesseract.recognize) {
+                return null;
+            }
+            try {
+                const result = await Tesseract.recognize(imageSource, "ara", {
+                    logger: () => {}
+                });
+                const text = result?.data?.text || "";
+                if (!text.trim()) return null;
+                return parseIdCardTextLocally(text);
+            } catch (err) {
+                console.warn("Local OCR warning:", err);
+                return null;
+            }
+        }
+
+        // استخراج البيانات عبر Gemini API مع دعم استجابة نصية أو JSON مرنة
+        async function extractWithGeminiVision(base64Data, mimeType) {
+            const prompt = `اقرأ هذه البطاقة الشخصية / المدنية بدقة واستخرج الاسم الكامل بالعربية والرقم المدني.
+أعد النتيجة بصيغة JSON فقط بهذا الشكل:
+{"fullNameArabic":"...","civilNumber":"..."}`;
 
             const payload = {
                 contents: [{
@@ -864,15 +1080,7 @@
                     ]
                 }],
                 generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            fullNameArabic: { type: "STRING" },
-                            civilNumber: { type: "STRING" }
-                        },
-                        required: ["fullNameArabic", "civilNumber"]
-                    }
+                    temperature: 0.1
                 }
             };
 
@@ -880,8 +1088,7 @@
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             let attempt = 0;
-            const maxRetries = 3;
-            let extracted = null;
+            const maxRetries = 2;
 
             while (attempt < maxRetries) {
                 try {
@@ -896,47 +1103,93 @@
                     }
 
                     const result = await response.json();
-                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (text) {
-                        extracted = JSON.parse(text);
-                        break;
+                    const parts = result?.candidates?.[0]?.content?.parts || [];
+                    const rawText = parts.map(p => p.text || "").join("\n").trim();
+                    if (!rawText) return null;
+
+                    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        return {
+                            fullNameArabic: parsed.fullNameArabic || "",
+                            civilNumber: normalizeDigits(parsed.civilNumber || "")
+                        };
                     }
+
+                    return parseIdCardTextLocally(rawText);
                 } catch (error) {
                     attempt++;
                     if (attempt >= maxRetries) {
-                        break;
+                        return null;
                     }
-                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt - 1) * 1000));
+                    await new Promise(resolve => setTimeout(resolve, 600 * attempt));
                 }
             }
 
-            scanBtn.disabled = false;
+            return null;
+        }
+
+        // دالة استخراج الاسم والرقم المدني من صورة البطاقة الشخصية وتعبئة الاستمارة
+        async function extractDataFromIdCard(base64Data, mimeType) {
+            const statusPanel = document.getElementById("ocrStatusPanel");
+            const statusMsg = document.getElementById("ocrStatusMessage");
+            const reExtractBtn = document.getElementById("reExtractBtn");
+            const scanBtn = document.getElementById("smartScanBtn");
+            const ownerRole = document.getElementById("idCardOwnerRole").value;
+
+            statusPanel.classList.remove("hidden");
+            reExtractBtn.classList.add("hidden");
+            if (scanBtn) scanBtn.disabled = true;
+            statusMsg.innerHTML = `
+                <span class="inline-block w-3.5 h-3.5 border-2 border-teal-800 border-t-transparent rounded-full animate-spin"></span>
+                <span>جاري تحسين الصورة وقراءة الاسم والرقم المدني تلقائياً...</span>
+            `;
+
+            const originalDataUrl = `data:${mimeType};base64,${base64Data}`;
+            const { processedDataUrl, processedBase64 } = await preprocessImageForOCR(originalDataUrl);
+
+            // تشغيل القراءة المحلية السريعة بالتوازي مع القراءة السحابية لضمان عدم توقف الاستخراج
+            const [localResult, geminiResult] = await Promise.all([
+                extractWithLocalOCR(processedDataUrl),
+                extractWithGeminiVision(processedBase64 || base64Data, "image/jpeg")
+            ]);
+
+            const mergedName = (
+                (geminiResult && geminiResult.fullNameArabic && geminiResult.fullNameArabic.trim()) ||
+                (localResult && localResult.fullNameArabic && localResult.fullNameArabic.trim()) ||
+                ""
+            );
+
+            const mergedId = normalizeDigits(
+                (geminiResult && geminiResult.civilNumber && geminiResult.civilNumber.trim()) ||
+                (localResult && localResult.civilNumber && localResult.civilNumber.trim()) ||
+                ""
+            ).replace(/\D/g, "");
+
+            if (scanBtn) scanBtn.disabled = false;
             reExtractBtn.classList.remove("hidden");
 
-            if (extracted && (extracted.fullNameArabic || extracted.civilNumber)) {
-                const cleanName = (extracted.fullNameArabic || "").trim();
-                const cleanId = (extracted.civilNumber || "").replace(/\D/g, "");
-
+            if (mergedName || mergedId) {
                 if (ownerRole === "guardian") {
-                    if (cleanName) {
+                    if (mergedName) {
                         const nameInput = document.getElementById("guardianName");
-                        nameInput.value = cleanName;
+                        nameInput.value = mergedName;
                         highlightPopulatedField(nameInput);
                     }
-                    if (cleanId) {
+                    if (mergedId) {
                         const idInput = document.getElementById("guardianId");
-                        idInput.value = cleanId;
+                        idInput.value = mergedId;
                         highlightPopulatedField(idInput);
                     }
                 } else {
-                    if (cleanName) {
+                    if (mergedName) {
                         const escortNameInput = document.getElementById("escortName");
-                        escortNameInput.value = cleanName;
+                        escortNameInput.value = mergedName;
                         highlightPopulatedField(escortNameInput);
                     }
-                    if (cleanId) {
+                    if (mergedId) {
                         const escortIdInput = document.getElementById("escortId");
-                        escortIdInput.value = cleanId;
+                        escortIdInput.value = mergedId;
                         highlightPopulatedField(escortIdInput);
                     }
                 }
@@ -947,7 +1200,7 @@
                     <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
                     </svg>
-                    <span class="text-emerald-900">تم استخراج وتعبئة بيانات (${roleLabel}): <strong>${cleanName || "تم التعرف"}</strong> ${cleanId ? `- الرقم المدني: <span class="font-mono">${cleanId}</span>` : ""}</span>
+                    <span class="text-emerald-900">تم استخراج وتعبئة بيانات (${roleLabel}): <strong>${mergedName || "تم التعرف"}</strong> ${mergedId ? `- الرقم المدني: <span class="font-mono">${mergedId}</span>` : ""}</span>
                 `;
                 showToast(`تم استخراج وتعبئة بيانات ${roleLabel} بنجاح`);
             } else {
@@ -955,9 +1208,9 @@
                     <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                     </svg>
-                    <span class="text-amber-900">تم إرفاق الصورة، يرجى التأكد من وضوح البطاقة أو إكمال الحقول يدوياً.</span>
+                    <span class="text-amber-900">لم يتمكن القارئ من تمييز النص بوضوح؛ جرّب تصوير البطاقة بإضاءة أفضل أو اضغط "إعادة استخراج البيانات" أو أدخل البيانات يدوياً.</span>
                 `;
-                showToast("تم إرفاق صورة البطاقة، يمكنك مراجعة الحقول وتعديلها");
+                showToast("يرجى التأكد من وضوح البطاقة أو تعبئة الحقول يدوياً");
             }
         }
 
