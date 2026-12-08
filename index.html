@@ -307,6 +307,51 @@
                     </div>
                 </header>
 
+                <!-- 1.5 بطاقة الاستخراج الذكي لبيانات البطاقة الشخصية (تُخفى عند الطباعة) -->
+                <section class="no-print mb-5 bg-gradient-to-l from-teal-50 via-emerald-50/70 to-slate-50 border-2 border-dashed border-teal-700/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="bg-teal-900 text-white p-2.5 rounded-xl shrink-0 shadow">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-xs sm:text-sm font-extrabold text-teal-950">التعبئة الذكية من صورة البطاقة الشخصية</h3>
+                                    <span class="text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">قراءة تلقائية OCR</span>
+                                </div>
+                                <p class="text-[11px] sm:text-xs text-slate-600 mt-0.5">ارفع صورة البطاقة المدنية ليتم استخراج الاسم الكامل والرقم المدني وتعبئة الاستمارة تلقائياً.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                            <select id="idCardOwnerRole" class="text-xs font-bold bg-white border border-slate-300 text-slate-800 rounded-xl px-2.5 py-2 focus:outline-none focus:border-teal-800">
+                                <option value="guardian">بطاقة ولي الأمر</option>
+                                <option value="escort">بطاقة الشخص المرافق</option>
+                            </select>
+
+                            <button type="button" id="smartScanBtn" onclick="document.getElementById('idCardInput').click()" class="flex items-center gap-1.5 bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                </svg>
+                                <span>رفع البطاقة وتعبئة البيانات</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- شريط حالة التحليل والنتائج المستخرجة -->
+                    <div id="ocrStatusPanel" class="hidden mt-3 pt-2.5 border-t border-teal-200/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+                        <div id="ocrStatusMessage" class="flex items-center gap-2 text-teal-900 font-semibold">
+                            <span class="inline-block w-3.5 h-3.5 border-2 border-teal-800 border-t-transparent rounded-full animate-spin"></span>
+                            <span>جاري قراءة واستخراج البيانات من البطاقة الشخصية...</span>
+                        </div>
+                        <button type="button" id="reExtractBtn" onclick="reExtractCurrentCard()" class="hidden text-[11px] font-bold text-teal-800 hover:text-teal-950 underline cursor-pointer">
+                            إعادة استخراج البيانات
+                        </button>
+                    </div>
+                </section>
+
                 <!-- 2. جدول البيانات الأساسية المنظم -->
                 <section class="mb-5">
                     <h3 class="text-xs sm:text-sm font-bold text-teal-900 bg-teal-50 px-3 py-1.5 rounded-r-lg border-r-4 border-teal-800 mb-3">
@@ -432,9 +477,14 @@
                                     </svg>
                                     صورة البطاقة الشخصية:
                                 </span>
-                                <button type="button" id="removeIdCardBtn" onclick="removeIdCard()" class="hidden no-print text-[11px] text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-md font-semibold transition cursor-pointer">
-                                    إزالة
-                                </button>
+                                <div class="flex items-center gap-1 no-print">
+                                    <button type="button" id="extractCardMiniBtn" onclick="reExtractCurrentCard()" class="hidden text-[10px] text-teal-800 hover:text-teal-950 bg-teal-50 hover:bg-teal-100 px-1.5 py-0.5 rounded-md font-bold transition cursor-pointer">
+                                        استخراج
+                                    </button>
+                                    <button type="button" id="removeIdCardBtn" onclick="removeIdCard()" class="hidden text-[11px] text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-md font-semibold transition cursor-pointer">
+                                        إزالة
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- زر التحميل قبل اختيار الصورة -->
@@ -446,7 +496,7 @@
                                     </svg>
                                     <span>تحميل صورة البطاقة</span>
                                 </button>
-                                <span class="text-[10px] text-slate-400 mt-1">صورة واضحة للبطاقة المدنية</span>
+                                <span class="text-[10px] text-slate-400 mt-1">سيتم استخراج البيانات تلقائياً</span>
                             </div>
 
                             <!-- معاينة الصورة بعد التحميل -->
@@ -628,8 +678,12 @@
             showToast("تم تفريغ الاستمارة لإدخال بيانات جديدة");
         }
 
-        // معالجة تحميل صورة البطاقة الشخصية وعرضها
-        function handleIdCardUpload(event) {
+        // متغيرات تخزين بيانات الصورة المرفوعة لإعادة الاستخراج عند الحاجة
+        let uploadedCardBase64 = "";
+        let uploadedCardMimeType = "image/jpeg";
+
+        // معالجة تحميل صورة البطاقة الشخصية وعرضها واستخراج بياناتها تلقائياً
+        async function handleIdCardUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
 
@@ -638,23 +692,181 @@
                 return;
             }
 
+            uploadedCardMimeType = file.type || "image/jpeg";
             const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById("idCardPreviewImg").src = e.target.result;
+            reader.onload = async function(e) {
+                const dataUrl = e.target.result;
+                uploadedCardBase64 = dataUrl.split(",")[1];
+
+                document.getElementById("idCardPreviewImg").src = dataUrl;
                 document.getElementById("idCardUploadBox").classList.add("hidden");
                 document.getElementById("idCardPreviewBox").classList.remove("hidden");
                 document.getElementById("removeIdCardBtn").classList.remove("hidden");
-                showToast("تم إرفاق صورة البطاقة الشخصية بنجاح");
+                document.getElementById("extractCardMiniBtn").classList.remove("hidden");
+
+                await extractDataFromIdCard(uploadedCardBase64, uploadedCardMimeType);
             };
             reader.readAsDataURL(file);
         }
 
+        // إعادة استخراج البيانات من البطاقة المرفوعة حالياً (مثلاً عند تغيير صفة صاحب البطاقة)
+        async function reExtractCurrentCard() {
+            if (!uploadedCardBase64) {
+                document.getElementById("idCardInput").click();
+                return;
+            }
+            await extractDataFromIdCard(uploadedCardBase64, uploadedCardMimeType);
+        }
+
+        // دالة استخراج الاسم والرقم المدني من صورة البطاقة الشخصية باستخدام Gemini API وتعبئة الاستمارة
+        async function extractDataFromIdCard(base64Data, mimeType) {
+            const statusPanel = document.getElementById("ocrStatusPanel");
+            const statusMsg = document.getElementById("ocrStatusMessage");
+            const reExtractBtn = document.getElementById("reExtractBtn");
+            const scanBtn = document.getElementById("smartScanBtn");
+            const ownerRole = document.getElementById("idCardOwnerRole").value;
+
+            statusPanel.classList.remove("hidden");
+            reExtractBtn.classList.add("hidden");
+            scanBtn.disabled = true;
+            statusMsg.innerHTML = `
+                <span class="inline-block w-3.5 h-3.5 border-2 border-teal-800 border-t-transparent rounded-full animate-spin"></span>
+                <span>جاري تحليل صورة البطاقة الشخصية واستخراج الاسم والرقم المدني...</span>
+            `;
+
+            const prompt = `اقرأ هذه البطاقة الشخصية / المدنية بدقة عالية واستخرج البيانات التالية بصيغة JSON فقط:
+1. fullNameArabic: الاسم الكامل باللغة العربية كما هو مكتوب في البطاقة (يفضل الرباعي أو الثلاثي والقبيلة).
+2. civilNumber: الرقم المدني / رقم البطاقة الشخصية (أرقام إنجليزية فقط بدون مسافات أو شرطات).
+إذا لم يكن الحقل واضحاً في الصورة اتركه سلسلة نصية فارغة "".`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: mimeType,
+                                data: base64Data
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            fullNameArabic: { type: "STRING" },
+                            civilNumber: { type: "STRING" }
+                        },
+                        required: ["fullNameArabic", "civilNumber"]
+                    }
+                }
+            };
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let attempt = 0;
+            const maxRetries = 3;
+            let extracted = null;
+
+            while (attempt < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        extracted = JSON.parse(text);
+                        break;
+                    }
+                } catch (error) {
+                    attempt++;
+                    if (attempt >= maxRetries) {
+                        break;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt - 1) * 1000));
+                }
+            }
+
+            scanBtn.disabled = false;
+            reExtractBtn.classList.remove("hidden");
+
+            if (extracted && (extracted.fullNameArabic || extracted.civilNumber)) {
+                const cleanName = (extracted.fullNameArabic || "").trim();
+                const cleanId = (extracted.civilNumber || "").replace(/\D/g, "");
+
+                if (ownerRole === "guardian") {
+                    if (cleanName) {
+                        const nameInput = document.getElementById("guardianName");
+                        nameInput.value = cleanName;
+                        highlightPopulatedField(nameInput);
+                    }
+                    if (cleanId) {
+                        const idInput = document.getElementById("guardianId");
+                        idInput.value = cleanId;
+                        highlightPopulatedField(idInput);
+                    }
+                } else {
+                    if (cleanName) {
+                        const escortNameInput = document.getElementById("escortName");
+                        escortNameInput.value = cleanName;
+                        highlightPopulatedField(escortNameInput);
+                    }
+                    if (cleanId) {
+                        const escortIdInput = document.getElementById("escortId");
+                        escortIdInput.value = cleanId;
+                        highlightPopulatedField(escortIdInput);
+                    }
+                }
+
+                updateDeclaration();
+                const roleLabel = ownerRole === "guardian" ? "ولي الأمر" : "الشخص المرافق";
+                statusMsg.innerHTML = `
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <span class="text-emerald-900">تم استخراج وتعبئة بيانات (${roleLabel}): <strong>${cleanName || "تم التعرف"}</strong> ${cleanId ? `- الرقم المدني: <span class="font-mono">${cleanId}</span>` : ""}</span>
+                `;
+                showToast(`تم استخراج وتعبئة بيانات ${roleLabel} بنجاح`);
+            } else {
+                statusMsg.innerHTML = `
+                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <span class="text-amber-900">تم إرفاق الصورة، يرجى التأكد من وضوح البطاقة أو إكمال الحقول يدوياً.</span>
+                `;
+                showToast("تم إرفاق صورة البطاقة، يمكنك مراجعة الحقول وتعديلها");
+            }
+        }
+
+        // تمييز الحقول التي تمت تعبئتها تلقائياً بشكل بصري لطيف
+        function highlightPopulatedField(inputEl) {
+            inputEl.classList.add("bg-emerald-50", "border-emerald-600");
+            setTimeout(() => {
+                inputEl.classList.remove("bg-emerald-50", "border-emerald-600");
+            }, 2500);
+        }
+
         // إزالة صورة البطاقة الشخصية المرفقة
         function removeIdCard(silent = false) {
+            uploadedCardBase64 = "";
             document.getElementById("idCardInput").value = "";
             document.getElementById("idCardPreviewImg").src = "";
             document.getElementById("idCardPreviewBox").classList.add("hidden");
             document.getElementById("removeIdCardBtn").classList.add("hidden");
+            document.getElementById("extractCardMiniBtn").classList.add("hidden");
+            document.getElementById("ocrStatusPanel").classList.add("hidden");
             document.getElementById("idCardUploadBox").classList.remove("hidden");
             if (!silent) {
                 showToast("تمت إزالة صورة البطاقة الشخصية");
