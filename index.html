@@ -958,22 +958,114 @@
             return String(str).replace(/[٠-٩۰-۹]/g, ch => arabicIndicMap[ch] || ch);
         }
 
-        // تحسين تباين الصورة ورفع دقتها لتسهيل قراءة النصوص والأرقام
+        // توحيد وتنقية الحروف العربية لتقليل أخطاء التعرف الضوئي على الحروف (OCR)
+        function normalizeArabicLetters(text = "", options = {}) {
+            const { keepYaaAndAlefMaqsura = false } = options;
+            let cleaned = String(text)
+                // إزالة التشكيل وعلامات المد والزخرفة
+                .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+                // معالجة أشكال الألف والهمزات المتشابهة بصرياً في OCR
+                .replace(/[\u0622\u0623\u0625\u0671]/g, "ا")
+                .replace(/\u0624/g, "و")
+                .replace(/\u0626/g, "ي")
+                // معالجة التاء المربوطة والهاء حسب السياق
+                .replace(/\u0629/g, "ه");
+
+            if (!keepYaaAndAlefMaqsura) {
+                cleaned = cleaned.replace(/\u0649/g, "ي");
+            }
+
+            // إزالة الأحرف غير العربية والفارغة وضبط المسافات
+            return cleaned
+                .replace(/[^\u0621-\u064A\s]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        // تنسيق الاسم العربي النهائي بعد الاستخراج وإزالة بقايا الحروف المبعثرة أو الكلمات الوصفية
+        function cleanExtractedArabicName(rawName = "") {
+            if (!rawName) return "";
+
+            const noiseWords = new Set([
+                "سلطنة", "عمان", "البطاقة", "الشخصية", "المدنية", "البطاقه",
+                "الرقم", "المدني", "الاسم", "الكامل", "تاريخ", "الميلاد",
+                "الانتهاء", "الاصدار", "الإصدار", "الجنسية", "الجنس", "ذكر",
+                "انثى", "أنثى", "حامل", "وزارة", "الشرطة", "المعرف",
+                "صلاحية", "بطاقة", "شخصية", "مدنية", "اللقب", "القبيلة"
+            ]);
+
+            let text = String(rawName)
+                .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+                .replace(/[^\u0621-\u064A\s]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+
+            // دمج الحروف العربية المفردة المتجاورة إذا فصلها القارئ الضوئي (مثل: ا ل ح س ن -> الحسن)
+            const tokens = text.split(" ");
+            const mergedTokens = [];
+            let singleBuffer = [];
+
+            const flushSingles = () => {
+                if (singleBuffer.length >= 2) {
+                    mergedTokens.push(singleBuffer.join(""));
+                } else if (singleBuffer.length === 1 && singleBuffer[0].length > 1) {
+                    mergedTokens.push(singleBuffer[0]);
+                }
+                singleBuffer = [];
+            };
+
+            for (const tok of tokens) {
+                if (/^[\u0621-\u064A]$/.test(tok)) {
+                    singleBuffer.push(tok);
+                } else {
+                    flushSingles();
+                    mergedTokens.push(tok);
+                }
+            }
+            flushSingles();
+
+            const filtered = mergedTokens
+                .map(w => w.trim())
+                .filter(w => {
+                    if (!w || w.length < 2) return false;
+                    const key = normalizeArabicLetters(w);
+                    return !noiseWords.has(key) && !noiseWords.has(w);
+                });
+
+            return filtered.join(" ").trim();
+        }
+
+        // تحسين تباين الصورة ورفع دقتها لتسهيل قراءة الحروف والأرقام العربية بدقة
         function preprocessImageForOCR(dataUrl) {
             return new Promise((resolve) => {
                 const img = new Image();
                 img.onload = function() {
                     try {
-                        const scale = img.width < 1200 ? Math.min(2, 1400 / Math.max(1, img.width)) : 1.25;
+                        // تكبير الصور منخفضة الدقة إلى عرض مناسب لوضوح الحروف الدقيقة
+                        const targetMinWidth = 1600;
+                        const scale = img.width < targetMinWidth
+                            ? Math.min(2.5, targetMinWidth / Math.max(1, img.width))
+                            : 1.35;
+
                         const procCanvas = document.createElement("canvas");
                         procCanvas.width = Math.round(img.width * scale);
                         procCanvas.height = Math.round(img.height * scale);
                         const pCtx = procCanvas.getContext("2d");
 
-                        pCtx.filter = "grayscale(100%) contrast(145%) brightness(105%)";
-                        pCtx.drawImage(img, 0, 0, procCanvas.width, procCanvas.height);
+                        // إضافة هامش أبيض حول البطاقة لتحسين اكتشاف حواف الحروف في OCR
+                        const pad = Math.round(24 * scale);
+                        const outCanvas = document.createElement("canvas");
+                        outCanvas.width = procCanvas.width + pad * 2;
+                        outCanvas.height = procCanvas.height + pad * 2;
+                        const outCtx = outCanvas.getContext("2d");
 
-                        const processedUrl = procCanvas.toDataURL("image/jpeg", 0.92);
+                        outCtx.fillStyle = "#ffffff";
+                        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+                        outCtx.filter = "grayscale(100%) contrast(155%) brightness(108%)";
+                        outCtx.drawImage(img, pad, pad, procCanvas.width, procCanvas.height);
+
+                        const processedUrl = outCanvas.toDataURL("image/jpeg", 0.94);
                         resolve({
                             processedDataUrl: processedUrl,
                             processedBase64: processedUrl.split(",")[1]
@@ -995,12 +1087,12 @@
             });
         }
 
-        // تحليل نص OCR المحلي لاستخراج الاسم العربي والرقم المدني
+        // تحليل نص OCR المحلي لاستخراج الاسم العربي والرقم المدني مع معالجة أخطاء الحروف
         function parseIdCardTextLocally(rawText = "") {
             const normalized = normalizeDigits(rawText);
             const lines = normalized
                 .split(/\r?\n/)
-                .map(line => line.replace(/[^\u0600-\u06FF0-9\s]/g, " ").replace(/\s+/g, " ").trim())
+                .map(line => cleanExtractedArabicName(line))
                 .filter(Boolean);
 
             // استخراج أطول سلسلة أرقام (الرقم المدني غالباً 7 إلى 12 رقماً)
@@ -1011,25 +1103,17 @@
                 civilNumber = digitMatches[0];
             }
 
-            // استبعاد الكلمات العامة في البطاقات المدنية للوصول إلى سطر الاسم
-            const stopWords = [
-                "سلطنة", "عمان", "البطاقة", "الشخصية", "المدنية", "الرقم", "المدني",
-                "الاسم", "تاريخ", "الميلاد", "الانتهاء", "الجنسية", "الجنس", "ذكر", "انثى",
-                "انثى", "حامل", "البطاقه", "وزارة", "الشرطة", "المعرف", "صلاحية"
-            ];
-
             let bestName = "";
             let bestScore = 0;
 
             for (const line of lines) {
-                const arabicWords = line.match(/[\u0621-\u064A]{2,}/g) || [];
-                if (arabicWords.length < 2) continue;
+                const words = line.split(/\s+/).filter(w => /^[\u0621-\u064A]{2,}$/.test(w));
+                if (words.length < 2) continue;
 
-                const filteredWords = arabicWords.filter(w => !stopWords.includes(w));
-                if (filteredWords.length < 2) continue;
-
-                const candidate = filteredWords.join(" ").trim();
-                const score = filteredWords.length * 10 + candidate.length;
+                const candidate = words.join(" ").trim();
+                // تفضيل الأسماء الثلاثية أو الرباعية ذات الأحرف الواضحة
+                const bonus = words.length >= 3 ? 25 : 0;
+                const score = words.length * 12 + candidate.length + bonus;
                 if (score > bestScore) {
                     bestScore = score;
                     bestName = candidate;
@@ -1042,14 +1126,15 @@
             };
         }
 
-        // استخراج البيانات عبر Tesseract.js محلياً في المتصفح
+        // استخراج البيانات عبر Tesseract.js محلياً في المتصفح مع ضبط محرك التعرف العربي
         async function extractWithLocalOCR(imageSource) {
             if (typeof Tesseract === "undefined" || !Tesseract.recognize) {
                 return null;
             }
             try {
                 const result = await Tesseract.recognize(imageSource, "ara", {
-                    logger: () => {}
+                    logger: () => {},
+                    tessedit_pageseg_mode: 6
                 });
                 const text = result?.data?.text || "";
                 if (!text.trim()) return null;
@@ -1060,11 +1145,16 @@
             }
         }
 
-        // استخراج البيانات عبر Gemini API مع دعم استجابة نصية أو JSON مرنة
+        // استخراج البيانات عبر Gemini API مع إرشاد صارم لدقة الحروف العربية والهمزات والنقاط
         async function extractWithGeminiVision(base64Data, mimeType) {
-            const prompt = `اقرأ هذه البطاقة الشخصية / المدنية بدقة واستخرج الاسم الكامل بالعربية والرقم المدني.
-أعد النتيجة بصيغة JSON فقط بهذا الشكل:
-{"fullNameArabic":"...","civilNumber":"..."}`;
+            const prompt = `أنت خبير قراءة وتدقيق للبطاقات الشخصية والمدنية العربية.
+اقرأ البطاقة المرفقة بدقة متناهية حرفاً بحرف، مع الانتباه الشديد إلى:
+- الحروف المتشابهة (أ/إ/آ/ا، ي/ى، ة/ه، ب/ت/ث، ن، ج/ح/خ، ص/ض، ط/ظ، ع/غ، ف/ق).
+- عدم دمج أو حذف أو تبديل أو تكرار أي حرف في الاسم الكامل.
+- كتابة الاسم الكامل كما يظهر تماماً في البطاقة بالعربية، والرقم المدني بأرقام إنجليزية صحيحة دون مسافات.
+
+أعد النتيجة بصيغة JSON فقط بدون أي شرح إضافي:
+{"fullNameArabic":"الاسم الكامل الصحيح","civilNumber":"الرقم المدني"}`;
 
             const payload = {
                 contents: [{
@@ -1080,7 +1170,16 @@
                     ]
                 }],
                 generationConfig: {
-                    temperature: 0.1
+                    temperature: 0.0,
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            fullNameArabic: { type: "STRING" },
+                            civilNumber: { type: "STRING" }
+                        },
+                        required: ["fullNameArabic", "civilNumber"]
+                    }
                 }
             };
 
@@ -1111,8 +1210,8 @@
                     if (jsonMatch) {
                         const parsed = JSON.parse(jsonMatch[0]);
                         return {
-                            fullNameArabic: parsed.fullNameArabic || "",
-                            civilNumber: normalizeDigits(parsed.civilNumber || "")
+                            fullNameArabic: cleanExtractedArabicName(parsed.fullNameArabic || ""),
+                            civilNumber: normalizeDigits(parsed.civilNumber || "").replace(/\D/g, "")
                         };
                     }
 
@@ -1129,7 +1228,7 @@
             return null;
         }
 
-        // دالة استخراج الاسم والرقم المدني من صورة البطاقة الشخصية وتعبئة الاستمارة
+        // دالة استخراج الاسم والرقم المدني من صورة البطاقة الشخصية وتعبئة الاستمارة بأعلى دقة للحروف
         async function extractDataFromIdCard(base64Data, mimeType) {
             const statusPanel = document.getElementById("ocrStatusPanel");
             const statusMsg = document.getElementById("ocrStatusMessage");
@@ -1142,27 +1241,37 @@
             if (scanBtn) scanBtn.disabled = true;
             statusMsg.innerHTML = `
                 <span class="inline-block w-3.5 h-3.5 border-2 border-teal-800 border-t-transparent rounded-full animate-spin"></span>
-                <span>جاري تحسين الصورة وقراءة الاسم والرقم المدني تلقائياً...</span>
+                <span>جاري تدقيق الحروف العربية والرقم المدني من البطاقة الشخصية...</span>
             `;
 
             const originalDataUrl = `data:${mimeType};base64,${base64Data}`;
             const { processedDataUrl, processedBase64 } = await preprocessImageForOCR(originalDataUrl);
 
-            // تشغيل القراءة المحلية السريعة بالتوازي مع القراءة السحابية لضمان عدم توقف الاستخراج
-            const [localResult, geminiResult] = await Promise.all([
+            // تشغيل القراءة الذكية مع الصورة الأصلية المحسّنة والقراءة المحلية بالتوازي
+            const [localResult, geminiOriginalResult, geminiProcessedResult] = await Promise.all([
                 extractWithLocalOCR(processedDataUrl),
-                extractWithGeminiVision(processedBase64 || base64Data, "image/jpeg")
+                extractWithGeminiVision(base64Data, mimeType),
+                processedBase64 && processedBase64 !== base64Data
+                    ? extractWithGeminiVision(processedBase64, "image/jpeg")
+                    : Promise.resolve(null)
             ]);
 
-            const mergedName = (
-                (geminiResult && geminiResult.fullNameArabic && geminiResult.fullNameArabic.trim()) ||
-                (localResult && localResult.fullNameArabic && localResult.fullNameArabic.trim()) ||
+            // إعطاء الأولوية لنتيجة الرؤية الذكية الأدق في الحروف العربية والهمزات
+            const bestVisionName = cleanExtractedArabicName(
+                (geminiOriginalResult && geminiOriginalResult.fullNameArabic) ||
+                (geminiProcessedResult && geminiProcessedResult.fullNameArabic) ||
                 ""
             );
+            const bestLocalName = cleanExtractedArabicName(
+                (localResult && localResult.fullNameArabic) || ""
+            );
+
+            const mergedName = bestVisionName || bestLocalName;
 
             const mergedId = normalizeDigits(
-                (geminiResult && geminiResult.civilNumber && geminiResult.civilNumber.trim()) ||
-                (localResult && localResult.civilNumber && localResult.civilNumber.trim()) ||
+                (geminiOriginalResult && geminiOriginalResult.civilNumber) ||
+                (geminiProcessedResult && geminiProcessedResult.civilNumber) ||
+                (localResult && localResult.civilNumber) ||
                 ""
             ).replace(/\D/g, "");
 
@@ -1200,9 +1309,9 @@
                     <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
                     </svg>
-                    <span class="text-emerald-900">تم استخراج وتعبئة بيانات (${roleLabel}): <strong>${mergedName || "تم التعرف"}</strong> ${mergedId ? `- الرقم المدني: <span class="font-mono">${mergedId}</span>` : ""}</span>
+                    <span class="text-emerald-900">تم استخراج وتدقيق بيانات (${roleLabel}): <strong>${mergedName || "تم التعرف"}</strong> ${mergedId ? `- الرقم المدني: <span class="font-mono">${mergedId}</span>` : ""}</span>
                 `;
-                showToast(`تم استخراج وتعبئة بيانات ${roleLabel} بنجاح`);
+                showToast(`تم استخراج بيانات ${roleLabel} بدقة عالية`);
             } else {
                 statusMsg.innerHTML = `
                     <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
