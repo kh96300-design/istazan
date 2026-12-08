@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استمارة عدم ممانعة لخروج طالب - مدرسة الشيخ جاعد بن خميس الخروصي (9-12)</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل مكتبة html2pdf لتوليد ملف PDF رسمي -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- تحميل خطوط عربية رسمية واضحة (Cairo و Amiri) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #134e4a; /* أخضر عماني رسمي داكن */
+            --secondary-color: #1e293b; /* كحلي داكن */
+            --accent-gold: #b45309; /* لمسة ذهبية رسمية */
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .official-serif {
+            font-family: 'Amiri', serif;
+        }
+
+        .moe-header-font {
+            font-family: 'Amiri', serif;
+            letter-spacing: 0.01em;
+        }
+
+        /* تنسيق ورقة A4 للعرض والطباعة */
+        .a4-sheet {
+            width: 100%;
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        /* تنسيقات حقول الإدخال داخل الاستمارة لتبدو كجزء من المستند */
+        .form-input-inline {
+            border-bottom: 1.5px dashed #94a3b8;
+            background-color: #f8fafc;
+            padding: 2px 8px;
+            border-radius: 4px 4px 0 0;
+            transition: all 0.2s ease;
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        .form-input-inline:focus {
+            outline: none;
+            border-bottom: 2px solid #134e4a;
+            background-color: #f0fdfa;
+        }
+
+        /* لوحة التوقيع */
+        #signaturePad {
+            touch-action: none;
+            cursor: crosshair;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        /* إشعار منبثق مخصص بدلاً من alert */
+        #toastNotification {
+            transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        /* إعدادات الطباعة الاحترافية */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 7mm;
+            }
+
+            html, body {
+                width: 210mm;
+                height: 297mm;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                overflow: hidden !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .a4-sheet {
+                box-shadow: none !important;
+                border: none !important;
+                width: 196mm !important;
+                max-width: 196mm !important;
+                height: 282mm !important;
+                min-height: 282mm !important;
+                max-height: 282mm !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+                page-break-after: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .a4-sheet > div {
+                padding: 12px 16px !important;
+                height: 100% !important;
+            }
+
+            .a4-sheet header {
+                padding-bottom: 8px !important;
+                margin-bottom: 10px !important;
+            }
+
+            .a4-sheet header > div:first-child {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }
+
+            .a4-sheet header > div:last-child {
+                margin-top: 8px !important;
+                padding-top: 8px !important;
+            }
+
+            .a4-sheet section {
+                margin-bottom: 10px !important;
+            }
+
+            .a4-sheet section .grid {
+                gap: 6px !important;
+            }
+
+            .a4-sheet section .bg-slate-50\/70 {
+                padding: 5px 8px !important;
+            }
+
+            .form-input-inline {
+                border-bottom: 1px solid #cbd5e1 !important;
+                background-color: transparent !important;
+                padding: 0 4px !important;
+                font-size: 12px !important;
+            }
+
+            #declarationParagraph {
+                line-height: 1.75 !important;
+                font-size: 14px !important;
+            }
+
+            #signaturePad {
+                background-image: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+
+            #idCardPreviewImg {
+                max-height: 75px !important;
+            }
+
+            .a4-sheet footer {
+                padding-top: 8px !important;
+                margin-top: 4px !important;
+            }
+        }
+    </style>
+</head>
+<body class="py-4 px-2 sm:px-6">
+
+    <!-- إشعار منبثق (Toast) للرسائل والتنبيهات -->
+    <div id="toastNotification" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transform translate-y-20 opacity-0 pointer-events-none">
+        <div class="bg-teal-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-teal-700">
+            <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage" class="text-sm font-semibold">تم تنفيذ العملية بنجاح</span>
+        </div>
+    </div>
+
+    <!-- شريط التحكم العلوي (يُخفى عند الطباعة) -->
+    <div class="no-print max-w-[210mm] mx-auto mb-5 bg-white p-4 rounded-2xl shadow-md border border-slate-200">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-teal-900">
+                <span class="bg-teal-100 p-2 rounded-lg">
+                    <svg class="w-6 h-6 text-teal-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h2 class="font-bold text-base">لوحة التحكم بالاستمارة الإلكترونية</h2>
+                    <p class="text-xs text-slate-500">يمكنك تعديل البيانات مباشرة داخل الاستمارة ثم التوقيع والطباعة</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <!-- زر الطباعة -->
+                <button onclick="printForm()" class="flex items-center gap-1.5 bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                    <span>طباعة / حفظ PDF</span>
+                </button>
+
+                <!-- زر الإرسال للواتساب مع توليد ملف PDF -->
+                <button id="whatsappPdfBtn" onclick="sendWhatsAppWithPDF()" class="flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl shadow transition cursor-pointer">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-5.824 4.74-10.563 10.564-10.563 5.826 0 10.563 4.738 10.563 10.563 0 5.826-4.738 10.563-10.563 10.563z"/>
+                    </svg>
+                    <span>إرسال للواتساب (PDF)</span>
+                </button>
+
+                <!-- زر نسخ النص للواتساب -->
+                <button onclick="copyDeclarationText()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl shadow transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                    </svg>
+                    <span>نسخ نص الرسالة</span>
+                </button>
+
+                <!-- زر تفريغ النموذج -->
+                <button onclick="clearForm()" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl border border-slate-300 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    <span>تعبئة بيانات جديدة</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ورقة الاستمارة الرسمية (A4) -->
+    <main id="permitSheet" class="a4-sheet p-5 sm:p-8 md:p-10 rounded-xl border border-slate-200">
+        <!-- الإطار الزخرفي الداخلي الرسمي -->
+        <div class="border-2 border-teal-900 rounded-lg p-4 sm:p-6 h-full flex flex-col justify-between">
+            
+            <div>
+                <!-- 1. الترويسة الرسمية الأنيقة مع شعار المدرسة في الوسط (Header) -->
+                <header class="border-b-2 border-teal-900 pb-4 mb-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
+                        
+                        <!-- القسم الأيمن: الترويسة الرسمية لسلطنة عُمان ووزارة التعليم والمدرسة -->
+                        <div class="text-center space-y-1 border-r-4 border-teal-900 px-3 py-1">
+                            <p class="font-extrabold text-sm sm:text-base text-teal-950 tracking-wide">سلطنة عُمان</p>
+                            <p class="font-bold text-xs sm:text-sm text-slate-800">وزارة التعليم</p>
+                            <p class="font-semibold text-[11px] sm:text-xs text-slate-600 leading-relaxed">المديرية العامة للتعليم لمحافظة جنوب الباطنة</p>
+                            <div class="pt-1 mt-1 border-t border-slate-200">
+                                <p class="font-extrabold text-xs sm:text-sm text-teal-900">
+                                    مدرسة الشيخ جاعد بن خميس الخروصي ( 9-12 )
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- القسم الأوسط: شعار المدرسة الرسمي المرفق -->
+                        <div class="flex flex-col items-center justify-center py-1">
+                            <svg class="w-40 sm:w-44 h-auto drop-shadow-sm" viewBox="0 0 360 225" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- القوس العلوي الأيسر (الأقصر) -->
+                                <path d="M 18 145 C 42 86, 86 44, 152 14 L 152 54 C 95 79, 52 110, 18 145 Z" fill="#0B6D92"/>
+                                <!-- القوس الأوسط -->
+                                <path d="M 18 166 C 64 115, 134 73, 236 39 L 236 79 C 145 103, 76 134, 18 166 Z" fill="#0B6D92"/>
+                                <!-- القوس السفلي الممتد مع السهم الهابط يميناً -->
+                                <path d="M 28 190 C 96 135, 198 100, 344 82 L 281 190 L 315 110 C 194 126, 98 153, 28 190 Z" fill="#0B6D92"/>
+                                <!-- اسم المدرسة بالعربية -->
+                                <text x="174" y="203" text-anchor="middle" fill="#0B6D92" font-family="'Cairo', sans-serif" font-weight="800" font-size="16">
+                                    مدرسة الشيخ جاعد بن خميس الخروصي ( 9-12 )
+                                </text>
+                                <!-- اسم المدرسة بالإنجليزية -->
+                                <text x="174" y="219" text-anchor="middle" fill="#0B6D92" font-family="'Cairo', sans-serif" font-weight="700" font-size="11.2">
+                                    Sheikh Jaad bin Khamis Al-Kharousi School ( 9–12 )
+                                </text>
+                            </svg>
+                        </div>
+
+                        <!-- القسم الأيسر: التاريخ ورقم الاستمارة في بطاقة رسمية أنيقة -->
+                        <div class="flex justify-center sm:justify-end">
+                            <div class="w-full max-w-[235px] text-xs space-y-2 bg-gradient-to-b from-slate-50 to-white p-3 rounded-xl border border-slate-300 shadow-sm">
+                                <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                                    <span class="font-bold text-slate-600">الرقم المرجعي:</span>
+                                    <span id="formSerial" class="font-mono font-bold text-teal-900 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">JKK-2026-001</span>
+                                </div>
+                                <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                                    <label for="headerDate" class="font-bold text-slate-600">التاريخ:</label>
+                                    <input type="text" id="headerDate" placeholder="اليوم/الشهر/السنة" class="form-input-inline w-28 text-center text-xs" oninput="syncDates('header')">
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-slate-600">العام الدراسي:</span>
+                                    <span class="font-bold text-slate-800">2026 / 2027م</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- خط فاصل مزدوج أنيق وعنوان الاستمارة البارز -->
+                    <div class="mt-4 pt-3 border-t border-slate-200 text-center">
+                        <div class="inline-flex items-center gap-3 bg-teal-900 text-white px-8 py-2 rounded-full shadow-sm border border-teal-700">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <h1 class="text-sm sm:text-base font-extrabold tracking-wide">
+                                استمارة عدم ممانعة لخروج طالب من المدرسة
+                            </h1>
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- 2. جدول البيانات الأساسية المنظم -->
+                <section class="mb-5">
+                    <h3 class="text-xs sm:text-sm font-bold text-teal-900 bg-teal-50 px-3 py-1.5 rounded-r-lg border-r-4 border-teal-800 mb-3">
+                        أولاً: بيانات الطالب وولي الأمر والمرافق
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                        <!-- اسم الطالب -->
+                        <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                            <label for="studentName" class="text-slate-500 font-semibold text-xs">اسم الطالب رباعياً:</label>
+                            <input type="text" id="studentName" placeholder="أدخل اسم الطالب رباعياً" class="form-input-inline w-full" oninput="updateDeclaration()">
+                        </div>
+
+                        <!-- الصف / الشعبة -->
+                        <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                            <label for="studentGrade" class="text-slate-500 font-semibold text-xs">الصف / الشعبة الدراسية:</label>
+                            <input type="text" id="studentGrade" placeholder="مثال: الحادي عشر / 1" class="form-input-inline w-full" oninput="updateDeclaration()">
+                        </div>
+
+                        <!-- اسم ولي الأمر -->
+                        <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                            <label for="guardianName" class="text-slate-500 font-semibold text-xs">اسم ولي الأمر (مقدم الطلب):</label>
+                            <input type="text" id="guardianName" placeholder="أدخل اسم ولي الأمر رباعياً" class="form-input-inline w-full" oninput="updateDeclaration()">
+                        </div>
+
+                        <!-- الرقم المدني لولي الأمر -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                                <label for="guardianId" class="text-slate-500 font-semibold text-xs">الرقم المدني لولي الأمر:</label>
+                                <input type="text" id="guardianId" placeholder="الرقم المدني" class="form-input-inline w-full font-mono" oninput="updateDeclaration()">
+                            </div>
+                            <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                                <label for="guardianPhone" class="text-slate-500 font-semibold text-xs">رقم هاتف ولي الأمر:</label>
+                                <input type="tel" id="guardianPhone" placeholder="9XXXXXXX" class="form-input-inline w-full font-mono" oninput="updateDeclaration()">
+                            </div>
+                        </div>
+
+                        <!-- اسم الشخص المرافق -->
+                        <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                            <label for="escortName" class="text-slate-500 font-semibold text-xs">اسم الشخص المرافق للطالب عند الخروج:</label>
+                            <input type="text" id="escortName" placeholder="أدخل اسم الشخص المرافق" class="form-input-inline w-full" oninput="updateDeclaration()">
+                        </div>
+
+                        <!-- صلة القرابة والرقم المدني للمرافق -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                                <label for="escortRelation" class="text-slate-500 font-semibold text-xs">صلة القرابة بالمرافق:</label>
+                                <input type="text" id="escortRelation" placeholder="مثال: والده / أخوه" class="form-input-inline w-full" oninput="updateDeclaration()">
+                            </div>
+                            <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                                <label for="escortId" class="text-slate-500 font-semibold text-xs">الرقم المدني للمرافق (اختياري):</label>
+                                <input type="text" id="escortId" placeholder="اختياري" class="form-input-inline w-full font-mono" oninput="updateDeclaration()">
+                            </div>
+                        </div>
+
+                        <!-- تاريخ ووقت الخروج -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                                <label for="exitDate" class="text-slate-500 font-semibold text-xs">تاريخ الخروج:</label>
+                                <input type="text" id="exitDate" placeholder="اليوم/الشهر/السنة" class="form-input-inline w-full" oninput="syncDates('exit'); updateDeclaration()">
+                            </div>
+                            <div class="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                                <label for="exitTime" class="text-slate-500 font-semibold text-xs">وقت الخروج المتوقع:</label>
+                                <input type="time" id="exitTime" class="form-input-inline w-full" oninput="updateDeclaration()">
+                            </div>
+                        </div>
+
+                        <!-- سبب الخروج -->
+                        <div class="sm:col-span-2 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 flex flex-col gap-1">
+                            <label for="exitReason" class="text-slate-500 font-semibold text-xs">سبب / غرض الخروج من المدرسة:</label>
+                            <input type="text" id="exitReason" placeholder="مثال: لتخليص معاملة شخصية / مراجعة طبية" class="form-input-inline w-full" oninput="updateDeclaration()">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. نص الإقرار الرسمي والتعهد -->
+                <section class="mb-5">
+                    <h3 class="text-xs sm:text-sm font-bold text-teal-900 bg-teal-50 px-3 py-1.5 rounded-r-lg border-r-4 border-teal-800 mb-3">
+                        ثانياً: نص الإقرار وعدم الممانعة
+                    </h3>
+
+                    <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-inner text-sm sm:text-base leading-loose text-slate-800">
+                        <p class="font-bold text-teal-950 mb-1">الفاضل/ مدير مدرسة الشيخ جاعد بن خميس الخروصي (9-12) المحترم،،</p>
+                        <p class="mb-2 font-semibold text-slate-700">السلام عليكم ورحمة الله وبركاته، وبعد،،،</p>
+                        
+                        <!-- نص ديناميكي يتحدث تلقائياً من الحقول أعلاه -->
+                        <p id="declarationParagraph" class="text-justify leading-8">
+                            أفيدكم علماً بأنني ولي أمر الطالب: <strong class="text-teal-950">........................................</strong>، 
+                            المقيد بالصف <strong class="text-teal-950">................</strong>، 
+                            لا مانع لدي من خروجه من المدرسة يوم <strong class="text-teal-950">..../..../2026م</strong> 
+                            في تمام الساعة <strong class="text-teal-950">..........</strong> 
+                            برفقة <strong class="text-teal-950">..........</strong> الفاضل: <strong class="text-teal-950">........................................</strong>؛ 
+                            وذلك <strong class="text-teal-950">........................................</strong>.
+                        </p>
+
+                        <p class="mt-2 font-semibold text-slate-700">
+                            وأتحمل كامل المسؤولية المترتبة على خروجه منذ مغادرته مبنى المدرسة، وشاكراً لكم حسن تعاونكم وتفهمكم.
+                        </p>
+                        <p class="mt-1 text-center font-bold text-teal-900">وتفضلوا بقبول فائق الاحترام والتقدير،،،</p>
+                    </div>
+                </section>
+
+                <!-- 4. توقيع ولي الأمر الرقمي وإرفاق صورة البطاقة الشخصية -->
+                <section class="mb-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+                        <!-- ملخص بيانات مقدم الطلب -->
+                        <div class="sm:col-span-4 bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col justify-between text-xs">
+                            <div class="space-y-1.5">
+                                <p class="font-bold text-teal-900 border-b border-slate-200 pb-1">بيانات المُقِرّ (ولي الأمر):</p>
+                                <p><span class="text-slate-500">الاسم:</span> <span id="summaryGuardianName" class="font-bold">-</span></p>
+                                <p><span class="text-slate-500">البطاقة الشخصية:</span> <span id="summaryGuardianId" class="font-bold font-mono">-</span></p>
+                                <p><span class="text-slate-500">رقم الهاتف:</span> <span id="summaryGuardianPhone" class="font-bold font-mono">-</span></p>
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-2">* يعتد بهذا التوقيع الإلكتروني كإقرار رسمي.</p>
+                        </div>
+
+                        <!-- مرفق صورة البطاقة الشخصية -->
+                        <div class="sm:col-span-4 bg-white p-3 rounded-xl border-2 border-dashed border-slate-300 flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold text-teal-900 flex items-center gap-1">
+                                    <svg class="w-4 h-4 text-teal-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path>
+                                    </svg>
+                                    صورة البطاقة الشخصية:
+                                </span>
+                                <button type="button" id="removeIdCardBtn" onclick="removeIdCard()" class="hidden no-print text-[11px] text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-md font-semibold transition cursor-pointer">
+                                    إزالة
+                                </button>
+                            </div>
+
+                            <!-- زر التحميل قبل اختيار الصورة -->
+                            <div id="idCardUploadBox" class="flex-1 flex flex-col items-center justify-center bg-slate-50/70 rounded-lg border border-slate-200 p-2 text-center min-h-[96px]">
+                                <input type="file" id="idCardInput" accept="image/*" class="hidden" onchange="handleIdCardUpload(event)">
+                                <button type="button" onclick="document.getElementById('idCardInput').click()" class="no-print flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                    <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                    </svg>
+                                    <span>تحميل صورة البطاقة</span>
+                                </button>
+                                <span class="text-[10px] text-slate-400 mt-1">صورة واضحة للبطاقة المدنية</span>
+                            </div>
+
+                            <!-- معاينة الصورة بعد التحميل -->
+                            <div id="idCardPreviewBox" class="hidden flex-1 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-200 p-1 overflow-hidden min-h-[96px]">
+                                <img id="idCardPreviewImg" src="" alt="صورة البطاقة الشخصية" class="max-h-24 w-auto object-contain rounded">
+                            </div>
+                        </div>
+
+                        <!-- لوحة التوقيع الإلكتروني (Canvas) -->
+                        <div class="sm:col-span-4 bg-white p-3 rounded-xl border-2 border-dashed border-teal-700/50 flex flex-col">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold text-teal-900 flex items-center gap-1">
+                                    <svg class="w-4 h-4 text-teal-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                    </svg>
+                                    توقيع ولي الأمر:
+                                </span>
+                                <button type="button" onclick="clearSignature()" class="no-print text-[11px] text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-md font-semibold transition cursor-pointer">
+                                    مسح
+                                </button>
+                            </div>
+                            <div class="relative w-full h-24 sm:h-24 bg-slate-50/50 rounded-lg overflow-hidden border border-slate-200">
+                                <canvas id="signaturePad" class="w-full h-full block"></canvas>
+                                <span id="signaturePlaceholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-300 text-[11px] text-center px-2 select-none">
+                                    وقّع هنا بالماوس أو اللمس
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 5. قسم اعتماد إدارة المدرسة والأخصائي الاجتماعي -->
+            <footer class="border-t-2 border-teal-900 pt-3 mt-2">
+                <h3 class="text-xs font-bold text-white bg-slate-800 px-3 py-1 rounded-md inline-block mb-2.5">
+                    خاص باعتماد إدارة المدرسة / الأخصائي الاجتماعي
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-300">
+                    <div class="space-y-1.5">
+                        <p class="font-bold text-slate-700">تم التحقق من هوية المستلم:</p>
+                        <div class="flex items-center gap-3 text-slate-600">
+                            <label class="inline-flex items-center gap-1">
+                                <input type="checkbox" class="rounded text-teal-800"> نعم (بطاقة مدنية)
+                            </label>
+                            <label class="inline-flex items-center gap-1">
+                                <input type="checkbox" class="rounded text-teal-800"> اتصال هاتفي
+                            </label>
+                        </div>
+                        <p class="pt-1 text-slate-600">وقت المغادرة الفعلي: <span class="inline-block border-b border-slate-400 w-20"></span></p>
+                    </div>
+
+                    <div class="space-y-2 border-t sm:border-t-0 sm:border-r border-slate-200 pt-2 sm:pt-0 sm:pr-3">
+                        <p class="font-bold text-slate-700">اسم المعتمد / الأخصائي الاجتماعي:</p>
+                        <p class="border-b border-dotted border-slate-400 h-5"></p>
+                        <p class="text-slate-600">التوقيع: <span class="inline-block border-b border-dotted border-slate-400 w-28"></span></p>
+                    </div>
+
+                    <div class="flex flex-col items-center justify-center border-t sm:border-t-0 sm:border-r border-slate-200 pt-2 sm:pt-0 sm:pr-3 text-center">
+                        <div class="w-20 h-16 border border-dashed border-slate-400 rounded-lg flex items-center justify-center text-[10px] text-slate-400">
+                            ختم المدرسة الرسمي
+                        </div>
+                    </div>
+                </div>
+            </footer>
+
+        </div>
+    </main>
+
+    <script>
+        // تنسيق تاريخ اليوم بصيغة يوم/شهر/سنة
+        function getTodayFormatted() {
+            const today = new Date();
+            const day = today.getDate();
+            const month = today.getMonth() + 1;
+            const year = today.getFullYear();
+            return `${day}/${month}/${year}م`;
+        }
+
+        // تحويل الوقت من صيغة 24 ساعة إلى 12 ساعة بالعربية (صباحاً / ظهراً)
+        function formatArabicTime(timeStr) {
+            if (!timeStr) return "..........";
+            const [hourStr, minute] = timeStr.split(":");
+            let hour = parseInt(hourStr, 10);
+            const period = hour >= 12 ? "ظهراً" : "صباحاً";
+            if (hour > 12) hour -= 12;
+            if (hour === 0) hour = 12;
+            return `${hour}:${minute} ${period}`;
+        }
+
+        // مزامنة التاريخ بين الترويسة وحقل تاريخ الخروج
+        function syncDates(source) {
+            const headerDate = document.getElementById("headerDate");
+            const exitDate = document.getElementById("exitDate");
+            if (source === 'header') {
+                exitDate.value = headerDate.value;
+            } else {
+                headerDate.value = exitDate.value;
+            }
+            updateDeclaration();
+        }
+
+        // تحديث نص الإقرار التلقائي وملخص البيانات
+        function updateDeclaration() {
+            const studentName = document.getElementById("studentName").value.trim() || "........................................";
+            const studentGrade = document.getElementById("studentGrade").value.trim() || "................";
+            const exitDate = document.getElementById("exitDate").value.trim() || "..../..../2026م";
+            const exitTime = formatArabicTime(document.getElementById("exitTime").value);
+            const escortRelation = document.getElementById("escortRelation").value.trim() || "..........";
+            const escortName = document.getElementById("escortName").value.trim() || "........................................";
+            const escortId = document.getElementById("escortId").value.trim();
+            const exitReason = document.getElementById("exitReason").value.trim() || "........................................";
+
+            const guardianName = document.getElementById("guardianName").value.trim() || "-";
+            const guardianId = document.getElementById("guardianId").value.trim() || "-";
+            const guardianPhone = document.getElementById("guardianPhone").value.trim() || "-";
+
+            // إضافة الرقم المدني للمرافق في النص إذا تم إدخاله
+            const escortIdText = escortId ? ` (رقم مدني: <strong class="font-mono">${escortId}</strong>)` : "";
+
+            const paragraphHTML = `
+                أفيدكم علماً بأنني ولي أمر الطالب: <strong class="text-teal-950 underline decoration-dotted underline-offset-4">${studentName}</strong>، 
+                المقيد بالصف <strong class="text-teal-950">${studentGrade}</strong>، 
+                لا مانع لدي من خروجه من المدرسة يوم <strong class="text-teal-950">${exitDate}</strong> 
+                في تمام الساعة <strong class="text-teal-950">${exitTime}</strong> 
+                برفقة <strong class="text-teal-950">${escortRelation}</strong> الفاضل: <strong class="text-teal-950">${escortName}</strong>${escortIdText}؛ 
+                وذلك <strong class="text-teal-950">${exitReason}</strong>.
+            `;
+
+            document.getElementById("declarationParagraph").innerHTML = paragraphHTML;
+
+            // تحديث بطاقة ملخص ولي الأمر
+            document.getElementById("summaryGuardianName").textContent = guardianName;
+            document.getElementById("summaryGuardianId").textContent = guardianId;
+            document.getElementById("summaryGuardianPhone").textContent = guardianPhone;
+        }
+
+        // عرض إشعار لطيف للمستخدم
+        function showToast(message) {
+            const toast = document.getElementById("toastNotification");
+            const msgEl = document.getElementById("toastMessage");
+            msgEl.textContent = message;
+            toast.classList.remove("translate-y-20", "opacity-0");
+            toast.classList.add("translate-y-0", "opacity-100");
+
+            setTimeout(() => {
+                toast.classList.add("translate-y-20", "opacity-0");
+                toast.classList.remove("translate-y-0", "opacity-100");
+            }, 3000);
+        }
+
+        // طباعة الاستمارة
+        function printForm() {
+            window.print();
+        }
+
+        // تفريغ النموذج لبيانات جديدة
+        function clearForm() {
+            const todayStr = getTodayFormatted();
+            document.getElementById("headerDate").value = todayStr;
+            document.getElementById("exitDate").value = todayStr;
+            document.getElementById("exitTime").value = "";
+            document.getElementById("studentName").value = "";
+            document.getElementById("studentGrade").value = "";
+            document.getElementById("guardianName").value = "";
+            document.getElementById("guardianId").value = "";
+            document.getElementById("guardianPhone").value = "";
+            document.getElementById("escortName").value = "";
+            document.getElementById("escortRelation").value = "";
+            document.getElementById("escortId").value = "";
+            document.getElementById("exitReason").value = "";
+            
+            // توليد رقم استمارة جديد عشوائي
+            const randomNum = Math.floor(100 + Math.random() * 900);
+            document.getElementById("formSerial").textContent = `JKK-2026-${randomNum}`;
+            
+            removeIdCard(true);
+            clearSignature();
+            updateDeclaration();
+            showToast("تم تفريغ الاستمارة لإدخال بيانات جديدة");
+        }
+
+        // معالجة تحميل صورة البطاقة الشخصية وعرضها
+        function handleIdCardUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith("image/")) {
+                showToast("يرجى اختيار ملف صورة صالح (JPG, PNG)");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById("idCardPreviewImg").src = e.target.result;
+                document.getElementById("idCardUploadBox").classList.add("hidden");
+                document.getElementById("idCardPreviewBox").classList.remove("hidden");
+                document.getElementById("removeIdCardBtn").classList.remove("hidden");
+                showToast("تم إرفاق صورة البطاقة الشخصية بنجاح");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // إزالة صورة البطاقة الشخصية المرفقة
+        function removeIdCard(silent = false) {
+            document.getElementById("idCardInput").value = "";
+            document.getElementById("idCardPreviewImg").src = "";
+            document.getElementById("idCardPreviewBox").classList.add("hidden");
+            document.getElementById("removeIdCardBtn").classList.add("hidden");
+            document.getElementById("idCardUploadBox").classList.remove("hidden");
+            if (!silent) {
+                showToast("تمت إزالة صورة البطاقة الشخصية");
+            }
+        }
+
+        // نسخ نص الرسالة الجاهز لإرساله عبر الواتساب أو البريد
+        function copyDeclarationText() {
+            const studentName = document.getElementById("studentName").value.trim() || "[اسم الطالب]";
+            const studentGrade = document.getElementById("studentGrade").value.trim() || "[الصف]";
+            const exitDate = document.getElementById("exitDate").value.trim() || "[التاريخ]";
+            const exitTime = formatArabicTime(document.getElementById("exitTime").value);
+            const escortRelation = document.getElementById("escortRelation").value.trim() || "[صلة القرابة]";
+            const escortName = document.getElementById("escortName").value.trim() || "[اسم المرافق]";
+            const exitReason = document.getElementById("exitReason").value.trim() || "[سبب الخروج]";
+            const guardianName = document.getElementById("guardianName").value.trim() || "[اسم ولي الأمر]";
+            const guardianId = document.getElementById("guardianId").value.trim() || "[الرقم المدني]";
+            const guardianPhone = document.getElementById("guardianPhone").value.trim() || "[رقم الهاتف]";
+
+            const fullText = `سلطنة عُمان
+وزارة التعليم
+المديرية العامة للتعليم لمحافظة جنوب الباطنة
+مدرسة الشيخ جاعد بن خميس الخروصي (9-12)
+
+الموضوع: استمارة عدم ممانعة لخروج طالب من المدرسة
+
+الفاضل/ مدير مدرسة الشيخ جاعد بن خميس الخروصي المحترم،
+السلام عليكم ورحمة الله وبركاته،،
+
+أفيدكم علماً بأنني ولي أمر الطالب: ${studentName}، المقيد بالصف ${studentGrade}، لا مانع لدي من خروجه من المدرسة يوم ${exitDate} في تمام الساعة ${exitTime} برفقة ${escortRelation} الفاضل: ${escortName}؛ وذلك ${exitReason}.
+وأتحمل كامل المسؤولية المترتبة على خروجه منذ مغادرته مبنى المدرسة، وشاكراً لكم حسن تعاونكم.
+
+مقدم الطلب (ولي الأمر): ${guardianName}
+الرقم المدني: ${guardianId}
+رقم الهاتف: ${guardianPhone}
+التاريخ: ${exitDate}`;
+
+            const tempTextarea = document.createElement("textarea");
+            tempTextarea.value = fullText;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempTextarea);
+
+            showToast("تم نسخ نص الاستمارة إلى الحافظة بنجاح");
+        }
+
+        // توليد نص الرسالة للواتساب
+        function buildWhatsAppMessage() {
+            const studentName = document.getElementById("studentName").value.trim() || "[اسم الطالب]";
+            const studentGrade = document.getElementById("studentGrade").value.trim() || "[الصف]";
+            const exitDate = document.getElementById("exitDate").value.trim() || "[التاريخ]";
+            const exitTime = formatArabicTime(document.getElementById("exitTime").value);
+            const escortRelation = document.getElementById("escortRelation").value.trim() || "[صلة القرابة]";
+            const escortName = document.getElementById("escortName").value.trim() || "[اسم المرافق]";
+            const exitReason = document.getElementById("exitReason").value.trim() || "[سبب الخروج]";
+            const guardianName = document.getElementById("guardianName").value.trim() || "[اسم ولي الأمر]";
+            const guardianId = document.getElementById("guardianId").value.trim() || "[الرقم المدني]";
+            const guardianPhone = document.getElementById("guardianPhone").value.trim() || "[رقم الهاتف]";
+            const serial = document.getElementById("formSerial").textContent.trim();
+
+            return `*مدرسة الشيخ جاعد بن خميس الخروصي (9-12)*
+*استمارة عدم ممانعة لخروج طالب من المدرسة*
+الرقم المرجعي: ${serial}
+
+الفاضل/ مدير المدرسة المحترم،
+السلام عليكم ورحمة الله وبركاته،،
+
+أفيدكم علماً بأنني ولي أمر الطالب: *${studentName}*، المقيد بالصف *${studentGrade}*، لا مانع لدي من خروجه من المدرسة يوم *${exitDate}* في تمام الساعة *${exitTime}* برفقة ${escortRelation} الفاضل: *${escortName}*؛ وذلك ${exitReason}.
+وأتحمل كامل المسؤولية المترتبة على خروجه منذ مغادرته مبنى المدرسة.
+
+*مقدم الطلب:* ${guardianName}
+*الرقم المدني:* ${guardianId}
+*رقم الهاتف:* ${guardianPhone}
+*(مرفق ملف الاستمارة بصيغة PDF)*`;
+        }
+
+        // توليد ملف PDF بحجم A4 ثم فتح الواتساب لإرساله
+        async function sendWhatsAppWithPDF() {
+            const btn = document.getElementById("whatsappPdfBtn");
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>جاري تجهيز PDF...</span>`;
+
+            const element = document.getElementById("permitSheet");
+            const studentName = document.getElementById("studentName").value.trim() || "طالب";
+            const fileName = `استمارة_عدم_ممانعة_${studentName.replace(/\s+/g, "_")}.pdf`;
+
+            // إخفاء العناصر غير المخصصة للطباعة مؤقتاً أثناء التقاط PDF
+            const noPrintEls = element.querySelectorAll(".no-print");
+            noPrintEls.forEach(el => el.style.visibility = "hidden");
+
+            const opt = {
+                margin: [5, 5, 5, 5],
+                filename: fileName,
+                image: { type: "jpeg", quality: 0.98 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    scrollY: 0
+                },
+                jsPDF: {
+                    unit: "mm",
+                    format: "a4",
+                    orientation: "portrait"
+                }
+            };
+
+            try {
+                // توليد ملف PDF كـ Blob لمشاركته أو تنزيله
+                const pdfBlob = await html2pdf().set(opt).from(element).outputPdf("blob");
+                const pdfFile = new File([pdfBlob], fileName, { type: "application/pdf" });
+                const messageText = buildWhatsAppMessage();
+
+                // استخدام المشاركة المباشرة على الهواتف الذكية إذا كانت مدعومة لإرفاق ملف PDF مباشرة
+                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                    await navigator.share({
+                        title: "استمارة عدم ممانعة لخروج طالب",
+                        text: messageText,
+                        files: [pdfFile]
+                    });
+                    showToast("تمت مشاركة ملف PDF بنجاح");
+                } else {
+                    // تنزيل ملف PDF تلقائياً ثم فتح الواتساب لإرفاقه
+                    const url = URL.createObjectURL(pdfBlob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    showToast("تم تنزيل ملف PDF، سيتم فتح الواتساب لإرفاقه وإرساله");
+                    setTimeout(() => {
+                        const waUrl = `https://wa.me/?text=${encodeURIComponent(messageText)}`;
+                        window.open(waUrl, "_blank");
+                    }, 900);
+                }
+            } catch (err) {
+                console.error("PDF generation error:", err);
+                showToast("حدث خطأ أثناء تجهيز الملف، يمكنك استخدام زر الطباعة لحفظ PDF");
+            } finally {
+                noPrintEls.forEach(el => el.style.visibility = "");
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        // إعداد لوحة التوقيع الإلكتروني (Canvas)
+        const canvas = document.getElementById("signaturePad");
+        const ctx = canvas.getContext("2d");
+        const placeholder = document.getElementById("signaturePlaceholder");
+        let isDrawing = false;
+        let hasSigned = false;
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            const tempCanvas = document.createElement("canvas");
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
+            const tempCtx = tempCanvas.getContext("2d");
+            if (canvas.width > 0 && canvas.height > 0) {
+                tempCtx.drawImage(canvas, 0, 0);
+            }
+
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "#0f172a";
+
+            if (hasSigned && tempCanvas.width > 0) {
+                ctx.drawImage(tempCanvas, 0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function getCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (e.touches && e.touches.length > 0) {
+                return {
+                    x: e.touches[0].clientX - rect.left,
+                    y: e.touches[0].clientY - rect.top
+                };
+            }
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            hasSigned = true;
+            placeholder.style.display = "none";
+            const pos = getCoordinates(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            if (e.cancelable) e.preventDefault();
+            const pos = getCoordinates(e);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+            ctx.closePath();
+        }
+
+        function clearSignature() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hasSigned = false;
+            placeholder.style.display = "flex";
+        }
+
+        // أحداث الماوس
+        canvas.addEventListener("mousedown", startDrawing);
+        canvas.addEventListener("mousemove", draw);
+        window.addEventListener("mouseup", stopDrawing);
+
+        // أحداث اللمس للهواتف والأجهزة اللوحية
+        canvas.addEventListener("touchstart", startDrawing, { passive: false });
+        canvas.addEventListener("touchmove", draw, { passive: false });
+        canvas.addEventListener("touchend", stopDrawing);
+
+        // تهيئة الصفحة عند التحميل وتغيير حجم الشاشة
+        window.addEventListener("resize", resizeCanvas);
+        window.onload = function() {
+            const todayStr = getTodayFormatted();
+            document.getElementById("headerDate").value = todayStr;
+            document.getElementById("exitDate").value = todayStr;
+            const randomNum = Math.floor(100 + Math.random() * 900);
+            document.getElementById("formSerial").textContent = `JKK-2026-${randomNum}`;
+            resizeCanvas();
+            updateDeclaration();
+        };
+    </script>
+</body>
+</html>
